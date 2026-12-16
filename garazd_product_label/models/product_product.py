@@ -1,8 +1,12 @@
-from odoo import models
+from odoo import fields, models
+
+from .product_template import COST_PRICE_GROUPS
 
 
 class ProductProduct(models.Model):
     _inherit = "product.product"
+
+    standard_price = fields.Float(groups=COST_PRICE_GROUPS)
 
     def action_open_label_layout(self):
         # flake8: noqa: E501

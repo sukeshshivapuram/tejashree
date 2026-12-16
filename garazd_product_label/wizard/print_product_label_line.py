@@ -15,6 +15,11 @@ class PrintProductLabelLine(models.TransientModel):
     selected = fields.Boolean(string='Print', default=True)
     wizard_id = fields.Many2one(comodel_name='print.product.label')  # Do not make required
     product_id = fields.Many2one(comodel_name='product.product', required=True)
+    lot_id = fields.Many2one(
+        comodel_name='stock.lot',
+        string='Lot/Serial',
+        domain="[('product_id', '=', product_id)]",
+    )
     barcode = fields.Char(compute='_compute_barcode', store=True)
     qty_initial = fields.Integer(string='Initial Qty', default=1)
     qty = fields.Integer(string='Label Qty', default=1)

@@ -15,6 +15,9 @@
     'live_test_url': 'https://garazd.biz/r/Qwv',
     'depends': [
         'product',
+        'stock',
+        'purchase',
+        'sales_team',
     ],
     'data': [
         'security/ir.model.access.csv',

@@ -11,6 +11,16 @@
                     <button name="action_open_custom_label_wizard" string="Print Labels" type="object" class="btn btn-primary" icon="fa-print"/>
                 </div>
             </xpath>
+            <xpath expr="//div[@name='pricing']" position="inside">
+                <span class="ms-3 fw-bold">Discounted Price:</span>
+                <field name="discounted_price" class="oe_inline ms-1"/>
+            </xpath>
+            <xpath expr="//div[@name='pricing']" position="after">
+                <field name="discount_percent"/>
+            </xpath>
+            <xpath expr="//field[@name='barcode']" position="after">
+                <field name="printing_barcode"/>
+            </xpath>
         </field>
     </record>
 
@@ -23,6 +33,16 @@
                 <div class="mb-2">
                     <button name="action_open_custom_label_wizard" string="Print Labels" type="object" class="btn btn-primary" icon="fa-print"/>
                 </div>
+            </xpath>
+            <xpath expr="//div[@name='pricing']" position="inside">
+                <span class="ms-3 fw-bold">Discounted Price:</span>
+                <field name="discounted_price" class="oe_inline ms-1"/>
+            </xpath>
+            <xpath expr="//div[@name='pricing']" position="after">
+                <field name="discount_percent"/>
+            </xpath>
+            <xpath expr="//field[@name='barcode']" position="after">
+                <field name="printing_barcode"/>
             </xpath>
         </field>
     </record>
