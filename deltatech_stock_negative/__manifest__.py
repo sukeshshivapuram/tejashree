@@ -9,7 +9,7 @@
     "website": "https://www.terrabit.ro",
     "support": "support@terrabit.ro",
     "category": "Inventory/Inventory",
-    "depends": ["stock"],
+    "depends": ["stock", "sale_stock"],
     "license": "OPL-1",
     "data": ["views/res_config_view.xml", "views/stock_location_view.xml"],
     "images": ["static/description/main_screenshot.png"],
