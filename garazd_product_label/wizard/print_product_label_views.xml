@@ -48,6 +48,7 @@
                                 <field name="partner_id" optional="hide"/>
                                 <field name="product_id"/>
                                 <field name="lot_id" optional="show"/>
+                                <field name="uom_id" optional="show"/>
                                 <field name="barcode" optional="show"/>
                                 <field name="custom_value" optional="hide"/>
                                 <field name="total_number" optional="hide"/>

@@ -15,6 +15,23 @@ class PrintProductLabelLine(models.TransientModel):
     selected = fields.Boolean(string='Print', default=True)
     wizard_id = fields.Many2one(comodel_name='print.product.label')  # Do not make required
     product_id = fields.Many2one(comodel_name='product.product', required=True)
+    allowed_uom_ids = fields.Many2many(
+        comodel_name='uom.uom',
+        compute='_compute_allowed_uom_ids',
+    )
+    uom_id = fields.Many2one(
+        comodel_name='uom.uom',
+        string='Packaging',
+        compute='_compute_uom_id',
+        store=True,
+        readonly=False,
+        domain="[('id', 'in', allowed_uom_ids)]",
+    )
+    package_qty = fields.Integer(
+        string='Pack Qty',
+        compute='_compute_package_qty',
+        store=True,
+    )
     lot_id = fields.Many2one(
         comodel_name='stock.lot',
         string='Lot/Serial',
@@ -34,6 +51,32 @@ class PrintProductLabelLine(models.TransientModel):
         for label in self:
             label.company_id = label.wizard_id.company_id.id \
                 if label.wizard_id.company_id else self.env.user.company_id.id
+
+    @api.depends('product_id')
+    def _compute_allowed_uom_ids(self):
+        for label in self:
+            if label.product_id:
+                uoms = label.product_id.uom_id | label.product_id.product_tmpl_id.uom_ids
+                label.allowed_uom_ids = uoms
+            else:
+                label.allowed_uom_ids = False
+
+    @api.depends('product_id')
+    def _compute_uom_id(self):
+        for label in self:
+            if label.product_id:
+                tmpl_uoms = label.product_id.product_tmpl_id.uom_ids
+                label.uom_id = tmpl_uoms[:1] if tmpl_uoms else label.product_id.uom_id
+            else:
+                label.uom_id = False
+
+    @api.depends('uom_id', 'product_id')
+    def _compute_package_qty(self):
+        for label in self:
+            if label.uom_id and label.product_id and label.product_id.uom_id:
+                label.package_qty = max(1, int(round(label.uom_id._compute_quantity(1.0, label.product_id.uom_id))))
+            else:
+                label.package_qty = 1
 
     @api.depends('product_id')
     def _compute_barcode(self):

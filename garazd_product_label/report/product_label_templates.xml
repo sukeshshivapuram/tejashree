@@ -150,7 +150,7 @@
     <template id="label_50x25">
         <div style="position: relative; width: 100%; height: 24.8mm; max-height: 25mm; box-sizing: border-box; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #ffffff;">
             <!-- Top: Product Name (Full Width) -->
-            <div style="position: absolute; top: 1.0mm; left: 2.5mm; right: 2.5mm; max-height: 9.0mm; overflow: hidden; font-size: 11px; font-weight: bold; color: #000000; line-height: 1.15; text-align: left;">
+            <div style="position: absolute; top: 0.8mm; left: 2.5mm; right: 2.5mm; max-height: 6.5mm; overflow: hidden; font-size: 11px; font-weight: bold; color: #000000; line-height: 1.15; text-align: left;">
                 <span t-field="label.product_id.name"/>
                 <t t-if="label.product_id.product_template_attribute_value_ids">
                     , <span t-out="u', '.join(map(lambda x: x.name, label.product_id.product_template_attribute_value_ids))"/>
@@ -158,19 +158,22 @@
             </div>
 
             <!-- Middle Left: Integer Sales Price (No Currency Symbol, No Float) -->
-            <div style="position: absolute; top: 9.8mm; left: 2.5mm; font-size: 13px; font-weight: 900; color: #000000; line-height: 1.1; white-space: nowrap;">
+            <div style="position: absolute; top: 7.2mm; left: 2.5mm; font-size: 13px; font-weight: 900; color: #000000; line-height: 1.1; white-space: nowrap;">
                 <span t-out="int(label.product_id.lst_price or 0)"/>
             </div>
 
-            <!-- Middle Right / Above Barcode: Printing Barcode -->
-            <div style="position: absolute; top: 10.5mm; right: 2.5mm; font-size: 8.5px; font-weight: 600; color: #444444; line-height: 1.1; text-align: right; white-space: nowrap;">
-                <span t-if="label.product_id.printing_barcode" t-field="label.product_id.printing_barcode"/>
+            <!-- Middle Right: Package Qty (e.g. Pack of 3 -> 3) -->
+            <div style="position: absolute; top: 7.2mm; right: 2.5mm; font-size: 11px; font-weight: 700; color: #444444; line-height: 1.1; text-align: right; white-space: nowrap;">
+                <span t-if="label.package_qty" t-out="label.package_qty"/>
             </div>
 
-            <!-- Bottom: Barcode Graphic & Lot Number -->
+            <!-- Bottom: Printing Barcode (above) + Barcode Graphic + Lot Number (below) -->
             <div style="position: absolute; bottom: 0.4mm; left: 2.5mm; right: 2.5mm; text-align: center;">
+                <div t-if="label.product_id.printing_barcode" style="font-size: 8.5px; font-weight: bold; font-family: 'Courier New', Courier, monospace; letter-spacing: 1px; text-align: center; margin-bottom: 1px; color: #000000; line-height: 1.0;">
+                    <span t-field="label.product_id.printing_barcode"/>
+                </div>
                 <t t-if="label.product_id.barcode">
-                    <div t-out="label.product_id.barcode" style="margin: 0 auto; width: 100%; line-height: 0;" t-options="{'widget': 'barcode', 'quiet': 0, 'symbology': 'auto', 'img_style': 'overflow: hidden; width: 100%; height: 1.15rem; display: block; margin: 0 auto;'}"/>
+                    <div t-out="label.product_id.barcode" style="margin: 0 auto; width: 100%; line-height: 0;" t-options="{'widget': 'barcode', 'quiet': 0, 'symbology': 'auto', 'img_style': 'overflow: hidden; width: 100%; height: 0.95rem; display: block; margin: 0 auto;'}"/>
                     <div style="font-size: 8.5px; font-weight: bold; font-family: 'Courier New', Courier, monospace; letter-spacing: 1px; text-align: center; margin-top: 1px; color: #000000; line-height: 1.0;">
                         <span t-if="label.lot_id" t-field="label.lot_id.name"/>
                     </div>
