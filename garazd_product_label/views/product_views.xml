@@ -22,12 +22,11 @@
         <field name="model">product.template</field>
         <field name="inherit_id" ref="product.product_template_form_view"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='list_price']/.." position="inside">
-                <span class="ms-3 fw-bold">Discounted Price:</span>
-                <field name="discounted_price" class="oe_inline ms-1"/>
-            </xpath>
             <xpath expr="//field[@name='list_price']/.." position="after">
                 <field name="discount_percent"/>
+            </xpath>
+            <xpath expr="//label[@for='standard_price']" position="before">
+                <field name="discounted_price"/>
             </xpath>
         </field>
     </record>
