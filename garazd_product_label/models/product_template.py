@@ -1,13 +1,14 @@
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
 
 COST_PRICE_GROUPS = "base.group_system,purchase.group_purchase_user,stock.group_stock_manager,sales_team.group_sale_manager"
+DEFAULT_PACKAGING_NAMES = ("Pack of 2", "Pack of 3", "Pack of 4", "Pack of 5", "Pack of 6")
 
 
 class ProductTemplate(models.Model):
     _inherit = "product.template"
 
     standard_price = fields.Float(groups=COST_PRICE_GROUPS)
-    discount_percent = fields.Float(string="Discount (%)", default=0.0)
+    discount_percent = fields.Float(string="Discount (%)", default=0.0, readonly=True)
     discounted_price = fields.Integer(
         string="Discounted Price",
         compute="_compute_discounted_price",
@@ -17,6 +18,12 @@ class ProductTemplate(models.Model):
         string="Printing Barcode",
         compute="_compute_printing_barcode",
         store=True,
+    )
+    sales_packaging_ids = fields.Many2many(
+        comodel_name="uom.uom",
+        related="uom_ids",
+        string="Sales Packaging",
+        readonly=False,
     )
 
     @api.depends("list_price", "discount_percent")
@@ -37,53 +44,29 @@ class ProductTemplate(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        templates = super().create(vals_list)
-        if not self.env.context.get("skip_pricelist_discount_sync"):
-            templates.filtered(lambda t: t.discount_percent)._sync_discount_to_pricelist()
-        return templates
+        pack_uoms = self.env["uom.uom"].sudo().search([("name", "in", list(DEFAULT_PACKAGING_NAMES))])
+        if pack_uoms:
+            for vals in vals_list:
+                if not vals.get("uom_ids") and not vals.get("sales_packaging_ids"):
+                    vals["uom_ids"] = [Command.set(pack_uoms.ids)]
+        return super().create(vals_list)
 
-    def write(self, vals):
-        res = super().write(vals)
-        if "discount_percent" in vals and not self.env.context.get("skip_pricelist_discount_sync"):
-            self._sync_discount_to_pricelist()
-        return res
-
-    def _sync_discount_to_pricelist(self):
-        Pricelist = self.env["product.pricelist"].sudo()
-        PricelistItem = self.env["product.pricelist.item"].sudo().with_context(skip_product_discount_sync=True)
+    def _sync_from_pricelist_items(self):
+        PricelistItem = self.env["product.pricelist.item"].sudo()
         for tmpl in self:
-            pricelist = Pricelist.search(
-                [("company_id", "in", [tmpl.company_id.id, False])],
-                order="sequence, id",
-                limit=1,
-            )
-            if not pricelist:
-                continue
             item = PricelistItem.search(
                 [
-                    ("pricelist_id", "=", pricelist.id),
-                    ("applied_on", "=", "1_product"),
+                    "|",
                     ("product_tmpl_id", "=", tmpl.id),
-                    ("product_id", "=", False),
+                    ("product_id.product_tmpl_id", "=", tmpl.id),
+                    ("compute_price", "=", "percentage"),
                 ],
+                order="id desc",
                 limit=1,
             )
-            if tmpl.discount_percent > 0:
-                if item:
-                    item.write({
-                        "compute_price": "percentage",
-                        "percent_price": tmpl.discount_percent,
-                    })
-                else:
-                    PricelistItem.create({
-                        "pricelist_id": pricelist.id,
-                        "applied_on": "1_product",
-                        "product_tmpl_id": tmpl.id,
-                        "compute_price": "percentage",
-                        "percent_price": tmpl.discount_percent,
-                    })
-            elif item and item.compute_price == "percentage":
-                item.unlink()
+            new_discount = item.percent_price if item else 0.0
+            if tmpl.discount_percent != new_discount:
+                tmpl.sudo().write({"discount_percent": new_discount})
 
     def action_open_label_layout(self):
         # flake8: noqa: E501
