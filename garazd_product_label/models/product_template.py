@@ -8,7 +8,7 @@ class ProductTemplate(models.Model):
     _inherit = "product.template"
 
     standard_price = fields.Float(groups=COST_PRICE_GROUPS)
-    discount_percent = fields.Float(string="Discount (%)", default=0.0, readonly=True)
+    discount_percent = fields.Float(string="Discount (%)", default=8.0, readonly=True)
     discounted_price = fields.Integer(
         string="Discounted Price",
         compute="_compute_discounted_price",
@@ -42,6 +42,32 @@ class ProductTemplate(models.Model):
             sale_int = max(0, int(tmpl.list_price or 0))
             tmpl.printing_barcode = f"{disc_int:04d}{sale_int:04d}"
 
+    @api.model
+    def default_get(self, fields_list):
+        res = super().default_get(fields_list)
+        if ("uom_ids" in fields_list or "sales_packaging_ids" in fields_list) and not res.get("uom_ids"):
+            pack_uoms = self.env["uom.uom"].sudo().search([("name", "in", list(DEFAULT_PACKAGING_NAMES))])
+            if pack_uoms:
+                res["uom_ids"] = [Command.set(pack_uoms.ids)]
+        if "pricelist_item_ids" in fields_list and not res.get("pricelist_item_ids"):
+            pricelist = self.env["product.pricelist"].sudo().search(
+                [("company_id", "in", [self.env.company.id, False])],
+                order="sequence, id",
+                limit=1,
+            )
+            if pricelist:
+                res["pricelist_item_ids"] = [
+                    Command.create({
+                        "pricelist_id": pricelist.id,
+                        "applied_on": "1_product",
+                        "compute_price": "percentage",
+                        "percent_price": 8.0,
+                    })
+                ]
+        if "discount_percent" in fields_list and "discount_percent" not in res:
+            res["discount_percent"] = 8.0
+        return res
+
     @api.model_create_multi
     def create(self, vals_list):
         pack_uoms = self.env["uom.uom"].sudo().search([("name", "in", list(DEFAULT_PACKAGING_NAMES))])
@@ -49,7 +75,30 @@ class ProductTemplate(models.Model):
             for vals in vals_list:
                 if not vals.get("uom_ids") and not vals.get("sales_packaging_ids"):
                     vals["uom_ids"] = [Command.set(pack_uoms.ids)]
-        return super().create(vals_list)
+        templates = super().create(vals_list)
+        Pricelist = self.env["product.pricelist"].sudo()
+        PricelistItem = self.env["product.pricelist.item"].sudo()
+        for tmpl in templates:
+            existing = PricelistItem.search(
+                [("product_tmpl_id", "=", tmpl.id), ("compute_price", "=", "percentage")],
+                limit=1,
+            )
+            if existing:
+                continue
+            pricelist = Pricelist.search(
+                [("company_id", "in", [tmpl.company_id.id, False])],
+                order="sequence, id",
+                limit=1,
+            )
+            if pricelist:
+                PricelistItem.create({
+                    "pricelist_id": pricelist.id,
+                    "applied_on": "1_product",
+                    "product_tmpl_id": tmpl.id,
+                    "compute_price": "percentage",
+                    "percent_price": 8.0,
+                })
+        return templates
 
     def _sync_from_pricelist_items(self):
         PricelistItem = self.env["product.pricelist.item"].sudo()
