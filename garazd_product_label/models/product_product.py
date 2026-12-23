@@ -20,6 +20,21 @@ class ProductProduct(models.Model):
         return products
 
     @api.model
+    def _search_display_name(self, operator, value):
+        if isinstance(value, str):
+            match = PACK_BARCODE_RE.match(value.strip())
+            if match:
+                base_barcode = match.group("base")
+                pack_qty = int(match.group("pack"))
+                products = self.search([("barcode", "=", base_barcode)])
+                if products:
+                    if len(products) == 1:
+                        key = f"garazd_product_label.scan_pack.{self.env.uid}.{products.id}"
+                        self.env["ir.config_parameter"].sudo().set_param(key, f"{pack_qty}:{time.time()}")
+                    return [("id", "in", products.ids)]
+        return super()._search_display_name(operator, value)
+
+    @api.model
     def name_search(self, name="", domain=None, operator="ilike", limit=100):
         if name:
             match = PACK_BARCODE_RE.match(name.strip())
