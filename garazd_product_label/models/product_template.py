@@ -49,6 +49,21 @@ class ProductTemplate(models.Model):
             pack_uoms = self.env["uom.uom"].sudo().search([("name", "in", list(DEFAULT_PACKAGING_NAMES))])
             if pack_uoms:
                 res["uom_ids"] = [Command.set(pack_uoms.ids)]
+        if "pricelist_rule_ids" in fields_list and not res.get("pricelist_rule_ids"):
+            pricelist = self.env["product.pricelist"].sudo().search(
+                [("company_id", "in", [self.env.company.id, False])],
+                order="sequence, id",
+                limit=1,
+            )
+            if pricelist:
+                res["pricelist_rule_ids"] = [
+                    Command.create({
+                        "pricelist_id": pricelist.id,
+                        "applied_on": "1_product",
+                        "compute_price": "percentage",
+                        "percent_price": 8.0,
+                    })
+                ]
         if "discount_percent" in fields_list and "discount_percent" not in res:
             res["discount_percent"] = 8.0
         return res
@@ -61,14 +76,20 @@ class ProductTemplate(models.Model):
                 if not vals.get("uom_ids") and not vals.get("sales_packaging_ids"):
                     vals["uom_ids"] = [Command.set(pack_uoms.ids)]
         templates = super().create(vals_list)
+        templates._ensure_default_pricelist_discount()
+        return templates
+
+    def _ensure_default_pricelist_discount(self):
         Pricelist = self.env["product.pricelist"].sudo()
         PricelistItem = self.env["product.pricelist.item"].sudo()
-        for tmpl in templates:
+        for tmpl in self:
             existing = PricelistItem.search(
                 [("product_tmpl_id", "=", tmpl.id), ("compute_price", "=", "percentage")],
                 limit=1,
             )
             if existing:
+                if tmpl.discount_percent != existing.percent_price:
+                    tmpl.sudo().write({"discount_percent": existing.percent_price})
                 continue
             company_id = (tmpl.company_id or self.env.company).id
             pricelist = Pricelist.search(
@@ -84,7 +105,6 @@ class ProductTemplate(models.Model):
                     "compute_price": "percentage",
                     "percent_price": 8.0,
                 })
-        return templates
 
     def _sync_from_pricelist_items(self):
         PricelistItem = self.env["product.pricelist.item"].sudo()
