@@ -38,6 +38,7 @@ class PrintProductLabelLine(models.TransientModel):
         domain="[('product_id', '=', product_id)]",
     )
     barcode = fields.Char(compute='_compute_barcode', store=True)
+    scan_barcode = fields.Char(compute='_compute_scan_barcode')
     qty_initial = fields.Integer(string='Initial Qty', default=1)
     qty = fields.Integer(string='Label Qty', default=1)
     total_number = fields.Integer(string='Total Amount')
@@ -82,6 +83,15 @@ class PrintProductLabelLine(models.TransientModel):
     def _compute_barcode(self):
         for label in self:
             label.barcode = label.product_id.barcode
+
+    @api.depends('product_id.barcode', 'package_qty')
+    def _compute_scan_barcode(self):
+        for label in self:
+            base = label.product_id.barcode
+            if base and label.package_qty and label.package_qty > 1:
+                label.scan_barcode = f"{base}-{label.package_qty}"
+            else:
+                label.scan_barcode = base
 
     def action_plus_qty(self):
         self.ensure_one()

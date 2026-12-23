@@ -1,6 +1,11 @@
+import re
+import time
+
 from odoo import api, fields, models
 
 from .product_template import COST_PRICE_GROUPS
+
+PACK_BARCODE_RE = re.compile(r"^(?P<base>.+)-(?P<pack>\d+)$")
 
 
 class ProductProduct(models.Model):
@@ -13,6 +18,22 @@ class ProductProduct(models.Model):
         products = super().create(vals_list)
         products.mapped("product_tmpl_id")._ensure_default_pricelist_discount()
         return products
+
+    @api.model
+    def name_search(self, name="", domain=None, operator="ilike", limit=100):
+        if name:
+            match = PACK_BARCODE_RE.match(name.strip())
+            if match:
+                base_barcode = match.group("base")
+                pack_qty = int(match.group("pack"))
+                base_domain = list(domain or []) + [("barcode", "=", base_barcode)]
+                products = self.search(base_domain, limit=limit)
+                if products:
+                    if len(products) == 1:
+                        key = f"garazd_product_label.scan_pack.{self.env.uid}.{products.id}"
+                        self.env["ir.config_parameter"].sudo().set_param(key, f"{pack_qty}:{time.time()}")
+                    return [(p.id, p.display_name) for p in products]
+        return super().name_search(name=name, domain=domain, operator=operator, limit=limit)
 
     def action_open_label_layout(self):
         # flake8: noqa: E501
