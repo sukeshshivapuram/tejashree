@@ -12,14 +12,15 @@ class SaleOrderLine(models.Model):
             if not line.product_id:
                 continue
             key = f"garazd_product_label.scan_pack.{self.env.uid}.{line.product_id.id}"
-            ICP = self.env["ir.config_parameter"].sudo()
-            param = ICP.search([("key", "=", key)], limit=1)
-            if not param:
+            self.env.cr.execute(
+                "DELETE FROM ir_config_parameter WHERE key = %s RETURNING value",
+                (key,),
+            )
+            row = self.env.cr.fetchone()
+            if not row or not row[0]:
                 continue
-            val = param.value or ""
-            param.unlink()
             try:
-                pack_str, ts_str = val.split(":", 1)
+                pack_str, ts_str = row[0].split(":", 1)
                 pack_qty = int(pack_str)
                 ts = float(ts_str)
             except (ValueError, TypeError):

@@ -19,6 +19,18 @@ class ProductProduct(models.Model):
         products.mapped("product_tmpl_id")._ensure_default_pricelist_discount()
         return products
 
+    def _store_scanned_pack_qty(self, product_id, pack_qty):
+        key = f"garazd_product_label.scan_pack.{self.env.uid}.{product_id}"
+        self.env.cr.execute(
+            """
+            INSERT INTO ir_config_parameter (key, value, create_uid, write_uid, create_date, write_date)
+            VALUES (%s, %s, %s, %s, NOW(), NOW())
+            ON CONFLICT (key) DO UPDATE
+                SET value = EXCLUDED.value, write_uid = EXCLUDED.write_uid, write_date = NOW()
+            """,
+            (key, f"{pack_qty}:{time.time()}", self.env.uid, self.env.uid),
+        )
+
     @api.model
     def _search_display_name(self, operator, value):
         if isinstance(value, str):
@@ -29,8 +41,7 @@ class ProductProduct(models.Model):
                 products = self.search([("barcode", "=", base_barcode)])
                 if products:
                     if len(products) == 1:
-                        key = f"garazd_product_label.scan_pack.{self.env.uid}.{products.id}"
-                        self.env["ir.config_parameter"].sudo().set_param(key, f"{pack_qty}:{time.time()}")
+                        self._store_scanned_pack_qty(products.id, pack_qty)
                     return [("id", "in", products.ids)]
         return super()._search_display_name(operator, value)
 
@@ -45,8 +56,7 @@ class ProductProduct(models.Model):
                 products = self.search(base_domain, limit=limit)
                 if products:
                     if len(products) == 1:
-                        key = f"garazd_product_label.scan_pack.{self.env.uid}.{products.id}"
-                        self.env["ir.config_parameter"].sudo().set_param(key, f"{pack_qty}:{time.time()}")
+                        self._store_scanned_pack_qty(products.id, pack_qty)
                     return [(p.id, p.display_name) for p in products]
         return super().name_search(name=name, domain=domain, operator=operator, limit=limit)
 
