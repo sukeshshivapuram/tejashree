@@ -49,21 +49,6 @@ class ProductTemplate(models.Model):
             pack_uoms = self.env["uom.uom"].sudo().search([("name", "in", list(DEFAULT_PACKAGING_NAMES))])
             if pack_uoms:
                 res["uom_ids"] = [Command.set(pack_uoms.ids)]
-        if "pricelist_item_ids" in fields_list and not res.get("pricelist_item_ids"):
-            pricelist = self.env["product.pricelist"].sudo().search(
-                [("company_id", "in", [self.env.company.id, False])],
-                order="sequence, id",
-                limit=1,
-            )
-            if pricelist:
-                res["pricelist_item_ids"] = [
-                    Command.create({
-                        "pricelist_id": pricelist.id,
-                        "applied_on": "1_product",
-                        "compute_price": "percentage",
-                        "percent_price": 8.0,
-                    })
-                ]
         if "discount_percent" in fields_list and "discount_percent" not in res:
             res["discount_percent"] = 8.0
         return res
