@@ -70,8 +70,9 @@ class ProductTemplate(models.Model):
             )
             if existing:
                 continue
+            company_id = (tmpl.company_id or self.env.company).id
             pricelist = Pricelist.search(
-                [("company_id", "in", [tmpl.company_id.id, False])],
+                [("company_id", "in", [company_id, False])],
                 order="sequence, id",
                 limit=1,
             )
