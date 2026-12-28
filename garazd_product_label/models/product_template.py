@@ -1,7 +1,11 @@
+import re
+import time
+
 from odoo import Command, api, fields, models
 
 COST_PRICE_GROUPS = "base.group_system,purchase.group_purchase_user,stock.group_stock_manager,sales_team.group_sale_manager"
 DEFAULT_PACKAGING_NAMES = ("Pack of 2", "Pack of 3", "Pack of 4", "Pack of 5", "Pack of 6")
+PACK_BARCODE_RE = re.compile(r"^(?P<base>.+)-(?P<pack>\d+)$")
 
 
 class ProductTemplate(models.Model):
@@ -41,6 +45,20 @@ class ProductTemplate(models.Model):
             disc_int = max(0, int(tmpl.discounted_price or 0))
             sale_int = max(0, int(tmpl.list_price or 0))
             tmpl.printing_barcode = f"{disc_int:04d}{sale_int:04d}"
+
+    @api.model
+    def _search_display_name(self, operator, value):
+        if isinstance(value, str):
+            match = PACK_BARCODE_RE.match(value.strip())
+            if match:
+                base_barcode = match.group("base")
+                pack_qty = int(match.group("pack"))
+                products = self.env["product.product"].search([("barcode", "=", base_barcode)])
+                if products:
+                    if len(products) == 1:
+                        products._store_scanned_pack_qty(products.id, pack_qty)
+                    return [("id", "in", products.mapped("product_tmpl_id").ids)]
+        return super()._search_display_name(operator, value)
 
     @api.model
     def default_get(self, fields_list):
