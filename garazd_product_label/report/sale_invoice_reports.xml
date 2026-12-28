@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="report_saleorder_document_hide_discount" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//t[@t-set='display_discount']" position="after">
+            <t t-set="display_discount" t-value="False"/>
+        </xpath>
+    </template>
+
+    <template id="report_invoice_document_hide_discount" inherit_id="account.report_invoice_document">
+        <xpath expr="//t[@t-set='display_discount']" position="after">
+            <t t-set="display_discount" t-value="False"/>
+        </xpath>
+    </template>
+
+</odoo>

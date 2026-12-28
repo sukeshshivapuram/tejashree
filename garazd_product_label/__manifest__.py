@@ -19,6 +19,7 @@
         'purchase',
         'sales_team',
         'sale',
+        'account',
     ],
     'data': [
         'security/ir.model.access.csv',
@@ -27,6 +28,7 @@
         'data/ir_filters_data.xml',
         'report/product_label_reports.xml',
         'report/product_label_templates.xml',
+        'report/sale_invoice_reports.xml',
         'wizard/print_product_label_views.xml',
         'views/res_config_settings_views.xml',
         'views/res_users_views.xml',
