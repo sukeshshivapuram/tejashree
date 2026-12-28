@@ -12,6 +12,7 @@ class ProductProduct(models.Model):
     _inherit = "product.product"
 
     standard_price = fields.Float(groups=COST_PRICE_GROUPS)
+    barcode = fields.Char(tracking=True)
 
     @api.model_create_multi
     def create(self, vals_list):

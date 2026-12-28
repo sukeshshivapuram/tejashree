@@ -12,6 +12,7 @@ class ProductTemplate(models.Model):
     _inherit = "product.template"
 
     standard_price = fields.Float(groups=COST_PRICE_GROUPS)
+    barcode = fields.Char(tracking=True)
     discount_percent = fields.Float(string="Discount (%)", default=8.0, readonly=True)
     discounted_price = fields.Integer(
         string="Discounted Price",
