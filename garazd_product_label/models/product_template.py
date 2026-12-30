@@ -11,24 +11,28 @@ PACK_BARCODE_RE = re.compile(r"^(?P<base>.+)-(?P<pack>\d+)$")
 class ProductTemplate(models.Model):
     _inherit = "product.template"
 
-    standard_price = fields.Float(groups=COST_PRICE_GROUPS)
+    standard_price = fields.Float(groups=COST_PRICE_GROUPS, tracking=True)
     barcode = fields.Char(tracking=True)
-    discount_percent = fields.Float(string="Discount (%)", default=8.0, readonly=True)
+    uom_ids = fields.Many2many(tracking=True)
+    discount_percent = fields.Float(string="Discount (%)", default=8.0, readonly=True, tracking=True)
     discounted_price = fields.Integer(
         string="Discounted Price",
         compute="_compute_discounted_price",
         store=True,
+        tracking=True,
     )
     printing_barcode = fields.Char(
         string="Printing Barcode",
         compute="_compute_printing_barcode",
         store=True,
+        tracking=True,
     )
     sales_packaging_ids = fields.Many2many(
         comodel_name="uom.uom",
         related="uom_ids",
         string="Sales Packaging",
         readonly=False,
+        tracking=True,
     )
 
     @api.depends("list_price", "discount_percent")
