@@ -73,11 +73,7 @@ class ProductTemplate(models.Model):
             if pack_uoms:
                 res["uom_ids"] = [Command.set(pack_uoms.ids)]
         if "pricelist_rule_ids" in fields_list and not res.get("pricelist_rule_ids"):
-            pricelist = self.env["product.pricelist"].sudo().search(
-                [("company_id", "in", [self.env.company.id, False])],
-                order="sequence, id",
-                limit=1,
-            )
+            pricelist = self._get_default_cash_sales_pricelist(self.env.company.id)
             if pricelist:
                 res["pricelist_rule_ids"] = [
                     Command.create({
@@ -102,8 +98,19 @@ class ProductTemplate(models.Model):
         templates._ensure_default_pricelist_discount()
         return templates
 
-    def _ensure_default_pricelist_discount(self):
+    def _get_default_cash_sales_pricelist(self, company_id):
         Pricelist = self.env["product.pricelist"].sudo()
+        return Pricelist.search(
+            [("company_id", "in", [company_id, False]), ("name", "ilike", "CASH SALES")],
+            order="sequence, id",
+            limit=1,
+        ) or Pricelist.search(
+            [("company_id", "in", [company_id, False])],
+            order="sequence, id",
+            limit=1,
+        )
+
+    def _ensure_default_pricelist_discount(self):
         PricelistItem = self.env["product.pricelist.item"].sudo()
         for tmpl in self:
             existing = PricelistItem.search(
@@ -115,11 +122,7 @@ class ProductTemplate(models.Model):
                     tmpl.sudo().write({"discount_percent": existing.percent_price})
                 continue
             company_id = (tmpl.company_id or self.env.company).id
-            pricelist = Pricelist.search(
-                [("company_id", "in", [company_id, False])],
-                order="sequence, id",
-                limit=1,
-            )
+            pricelist = self._get_default_cash_sales_pricelist(company_id)
             if pricelist:
                 PricelistItem.create({
                     "pricelist_id": pricelist.id,
