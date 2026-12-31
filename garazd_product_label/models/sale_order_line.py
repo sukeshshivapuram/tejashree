@@ -11,6 +11,15 @@ class SaleOrderLine(models.Model):
         compute="_compute_single_unit_price",
         digits="Product Price",
     )
+    is_sale_manager = fields.Boolean(compute="_compute_is_sale_manager")
+
+    def _compute_is_sale_manager(self):
+        is_mgr = (
+            self.env.user.has_group("sales_team.group_sale_manager")
+            or self.env.user.has_group("base.group_system")
+        )
+        for line in self:
+            line.is_sale_manager = is_mgr
 
     @api.depends("price_unit", "product_id", "product_uom_id")
     def _compute_single_unit_price(self):
